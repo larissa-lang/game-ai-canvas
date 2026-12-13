@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseConfigJson } from './configValue';
+import { parseConfigJson, parseConfigJsonDraft } from './configValue';
 
 describe('parseConfigJson', () => {
   it('accepts a JSON object for an object template', () => {
@@ -29,5 +29,16 @@ describe('parseConfigJson', () => {
     const result = parseConfigJson('{', { max: 0 });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toContain('JSON');
+  });
+
+  it('returns null when a json field was not edited', () => {
+    expect(parseConfigJsonDraft(undefined, { max: 0 })).toBeNull();
+  });
+
+  it('parses an edited json draft', () => {
+    expect(parseConfigJsonDraft('{"max":2}', { max: 0 })).toEqual({
+      ok: true,
+      value: { max: 2 },
+    });
   });
 });

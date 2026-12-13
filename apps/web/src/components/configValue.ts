@@ -22,3 +22,12 @@ export function parseConfigJson(raw: string, template: unknown): ParsedConfigVal
   }
   return { ok: true, value: parsed };
 }
+
+export function parseConfigJsonDraft(
+  raw: string | undefined,
+  template: unknown,
+): ParsedConfigValue | null {
+  // 用户没有编辑该 JSON 字段时不提交，避免把默认值写回当前配置。
+  if (raw === undefined) return null;
+  return parseConfigJson(raw, template);
+}

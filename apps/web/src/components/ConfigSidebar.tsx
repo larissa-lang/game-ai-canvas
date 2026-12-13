@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useWorkflowStore } from '../store/workflowStore';
-import { parseConfigJson } from './configValue';
+import { parseConfigJsonDraft } from './configValue';
 
 export function ConfigSidebar() {
   const nodes = useWorkflowStore((state) => state.nodes);
@@ -86,7 +86,8 @@ export function ConfigSidebar() {
       );
     }
 
-    const text = jsonDrafts[key] ?? JSON.stringify(value, null, 2);
+    const currentValue = draft[key] ?? value;
+    const text = jsonDrafts[key] ?? JSON.stringify(currentValue, null, 2);
     return (
       <label className="field" key={key}>
         <span>{key}（JSON）</span>
@@ -97,7 +98,8 @@ export function ConfigSidebar() {
             setJsonDrafts((current) => ({ ...current, [key]: event.target.value }));
           }}
           onBlur={() => {
-            const result = parseConfigJson(jsonDrafts[key] ?? JSON.stringify(value), value);
+            const result = parseConfigJsonDraft(jsonDrafts[key], currentValue);
+            if (result === null) return;
             if (!result.ok) {
               setError(`${key} ${result.error}`);
               return;
