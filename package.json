@@ -6,6 +6,6 @@
     "dev:web": "npm --workspace apps/web run dev",
     "build:web": "npm --workspace apps/web run build",
     "test:web": "npm --workspace apps/web run test",
-    "gen:api": "cd apps/server && .venv/bin/python -m scripts.export_openapi > ../web/openapi.json && cd ../web && npx openapi-typescript openapi.json -o src/api/schema.d.ts && rm openapi.json"
+    "gen:api": "cd apps/server && .venv/bin/python -m scripts.export_openapi > ../web/openapi.json && cd ../web && npx openapi-typescript openapi.json -o src/api/schema.d.ts --default-non-nullable false && rm openapi.json"
   }
 }

@@ -7,3 +7,6 @@ __pycache__/
 apps/server/data/*.db
 .env
 .DS_Store
+
+# 根目录唯一 lockfile（覆盖用户级 global ignore）
+!package-lock.json
