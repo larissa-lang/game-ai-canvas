@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { ApiError, createWorkflow, updateWorkflow } from '../api/client';
+import { ApiError, startRun } from '../api/client';
+import { saveCurrentWorkflow } from '../api/workflowActions';
+import type { FaultSpec } from '../api/types';
+import { useRunStore } from '../store/runStore';
 import { useWorkflowStore } from '../store/workflowStore';
-
-const STORAGE_KEY = 'game-ai-canvas:workflowId';
 
 export function Toolbar() {
   const name = useWorkflowStore((state) => state.name);
   const version = useWorkflowStore((state) => state.version);
+  const workflowId = useWorkflowStore((state) => state.workflowId);
   const dirty = useWorkflowStore((state) => state.dirty);
   const saving = useWorkflowStore((state) => state.saving);
   const past = useWorkflowStore((state) => state.past);
@@ -14,27 +16,19 @@ export function Toolbar() {
   const undo = useWorkflowStore((state) => state.undo);
   const redo = useWorkflowStore((state) => state.redo);
   const renameWorkflow = useWorkflowStore((state) => state.renameWorkflow);
-  const applySaveResult = useWorkflowStore((state) => state.applySaveResult);
   const setSaving = useWorkflowStore((state) => state.setSaving);
+  const running = useRunStore(
+    (state) => state.status === 'queued' || state.status === 'running',
+  );
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [faultReview, setFaultReview] = useState(false);
+  const [starting, setStarting] = useState(false);
 
   const save = async () => {
     setSaveError(null);
     setSaving(true);
     try {
-      const state = useWorkflowStore.getState();
-      const revisionAtSave = state.revision;
-      const base = {
-        name: state.name,
-        nodes: state.nodes,
-        edges: state.edges,
-      };
-      const saved = state.workflowId
-        ? await updateWorkflow(state.workflowId, { ...base, version: state.version })
-        : await createWorkflow(base);
-      localStorage.setItem(STORAGE_KEY, saved.id);
-      // 只有保存期间 revision 未变化才清除 dirty；否则保留“未保存”状态。
-      applySaveResult(saved, revisionAtSave);
+      await saveCurrentWorkflow();
     } catch (error: unknown) {
       if (error instanceof ApiError && error.code === 'E_VERSION_CONFLICT') {
         setSaveError('版本冲突：请刷新页面后重试');
@@ -43,6 +37,31 @@ export function Toolbar() {
       }
     } finally {
       setSaving(false);
+    }
+  };
+
+  const run = async () => {
+    setSaveError(null);
+    setStarting(true);
+    try {
+      let workflow = useWorkflowStore.getState();
+      if (workflow.dirty) {
+        await saveCurrentWorkflow();
+        // 保存可能创建新 workflow，必须重新读取 workflowId/version。
+        workflow = useWorkflowStore.getState();
+      }
+      if (!workflow.workflowId) throw new Error('工作流尚未加载');
+      const review = workflow.nodes.find((node) => node.type === 'agent.review');
+      const faults: FaultSpec[] =
+        faultReview && review
+          ? [{ nodeId: review.id, kind: 'error', times: 1 }]
+          : [];
+      const started = await startRun(workflow.workflowId, faults);
+      useRunStore.getState().start(started);
+    } catch (error: unknown) {
+      setSaveError(error instanceof Error ? error.message : '启动运行失败');
+    } finally {
+      setStarting(false);
     }
   };
 
@@ -58,6 +77,17 @@ export function Toolbar() {
       <button onClick={undo} disabled={past.length === 0}>撤销</button>
       <button onClick={redo} disabled={future.length === 0}>重做</button>
       <button onClick={save} disabled={saving}>{saving ? '保存中…' : '保存'}</button>
+      <label className="toolbar__fault">
+        <input
+          type="checkbox"
+          checked={faultReview}
+          onChange={(event) => setFaultReview(event.target.checked)}
+        />
+        故障注入 Review
+      </label>
+      <button onClick={run} disabled={running || saving || starting || !workflowId}>
+        {running ? '运行中…' : '运行'}
+      </button>
       {saveError ? <span className="toolbar__error">{saveError}</span> : null}
     </header>
   );

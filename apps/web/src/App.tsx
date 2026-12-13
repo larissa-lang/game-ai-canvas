@@ -3,13 +3,17 @@ import {
   ApiError,
   createWorkflow,
   getNodeTypes,
+  getRun,
   getWorkflow,
+  listRuns,
   listWorkflows,
 } from './api/client';
+import { subscribeRunEvents } from './api/runEvents';
 import { Canvas } from './components/Canvas';
-import { ConfigSidebar } from './components/ConfigSidebar';
 import { NodePalette } from './components/NodePalette';
+import { RightSidebar } from './components/RightSidebar';
 import { Toolbar } from './components/Toolbar';
+import { useRunStore } from './store/runStore';
 import { useWorkflowStore } from './store/workflowStore';
 
 const STORAGE_KEY = 'game-ai-canvas:workflowId';
@@ -110,6 +114,49 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (loading || loadError) return;
+    const workflowId = useWorkflowStore.getState().workflowId;
+    if (!workflowId) return;
+    let cancelled = false;
+    useRunStore.getState().resetRun();
+
+    void (async () => {
+      try {
+        const runs = await listRuns(workflowId, 1);
+        if (cancelled || runs.length === 0) return;
+        const detail = await getRun(runs[0].id);
+        if (!cancelled) useRunStore.getState().setRunDetail(detail);
+      } catch (error: unknown) {
+        // 最近运行恢复失败不阻塞画布编辑，只在运行面板显示错误。
+        if (!cancelled) {
+          useRunStore
+            .getState()
+            .setError(
+              error instanceof Error ? error.message : '最近运行恢复失败',
+            );
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, loadError]);
+
+  const runId = useRunStore((state) => state.runId);
+  const runStatus = useRunStore((state) => state.status);
+  const reconnectNonce = useRunStore((state) => state.reconnectNonce);
+
+  useEffect(() => {
+    // 已结束的 run 不再订阅；否则服务端回放完立即关流，EventSource 会反复重连。
+    if (!runId || (runStatus !== 'queued' && runStatus !== 'running')) return;
+    const lastSeq = useRunStore.getState().lastSeq;
+    return subscribeRunEvents(runId, lastSeq, (event) =>
+      useRunStore.getState().applyEvent(event),
+    );
+  }, [runId, reconnectNonce, runStatus]);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isEditableTarget(event.target)) return;
       const mod = event.metaKey || event.ctrlKey;
@@ -142,7 +189,7 @@ export default function App() {
       <Toolbar />
       <NodePalette />
       <Canvas />
-      <ConfigSidebar />
+      <RightSidebar />
     </div>
   );
 }

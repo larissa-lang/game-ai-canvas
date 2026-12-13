@@ -13,6 +13,7 @@ import { useCallback, useMemo, useRef, useState, type MouseEvent as ReactMouseEv
 import type { XY } from '../graph/commands';
 import { canConnect } from '../graph/validation';
 import { AgentNode } from './nodes/AgentNode';
+import { useRunStore } from '../store/runStore';
 import { useWorkflowStore, type AgentNodeData } from '../store/workflowStore';
 
 const nodeTypes = { agentNode: AgentNode } satisfies NodeTypes;
@@ -28,6 +29,7 @@ export function Canvas() {
   const selectEdge = useWorkflowStore((state) => state.selectEdge);
   const setNodePosition = useWorkflowStore((state) => state.setNodePosition);
   const commitMove = useWorkflowStore((state) => state.commitMove);
+  const nodeRuns = useRunStore((state) => state.nodeRuns);
   const dragStart = useRef(new Map<string, XY>());
   const [measured, setMeasured] = useState<Record<string, { width: number; height: number }>>({});
 
@@ -44,11 +46,16 @@ export function Canvas() {
           position: node.position,
           selected: node.id === selectedNodeId,
           measured: measured[node.id],
-          data: { spec, config: node.config ?? {} },
+          data: {
+            spec,
+            config: node.config ?? {},
+            runStatus: nodeRuns[node.id]?.status ?? null,
+            attempt: nodeRuns[node.id]?.attempt ?? null,
+          },
         },
       ];
     });
-  }, [nodes, specMap, selectedNodeId, measured]);
+  }, [nodes, specMap, selectedNodeId, measured, nodeRuns]);
 
   const rfEdges = useMemo(
     () =>

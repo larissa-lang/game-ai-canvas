@@ -1,11 +1,13 @@
 import { create } from 'zustand';
-import type { NodeSpec, WFEdge, WFNode } from '../api/types';
+import type { NodeSpec, NodeStatus, WFEdge, WFNode } from '../api/types';
 import { applyCommand, type GraphCommand, type GraphSnapshot, type XY } from '../graph/commands';
 import { canConnect, type ConnectionInput } from '../graph/validation';
 
 export interface AgentNodeData extends Record<string, unknown> {
   spec: NodeSpec;
   config: Record<string, unknown>;
+  runStatus: NodeStatus | null;
+  attempt: number | null;
 }
 
 interface WorkflowState extends GraphSnapshot {

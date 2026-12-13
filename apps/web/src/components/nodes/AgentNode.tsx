@@ -5,15 +5,25 @@ const PORT_TOP = 64;
 const PORT_GAP = 26;
 
 export function AgentNode({ data, selected }: NodeProps<Node<AgentNodeData>>) {
-  const { spec, config } = data;
+  const { spec, config, runStatus, attempt } = data;
   const model = typeof config.model === 'string' ? config.model : '';
   const outputsTop = PORT_TOP + spec.inputs.length * PORT_GAP + (spec.inputs.length > 0 ? 8 : 0);
 
   return (
-    <div className={`agent-node agent-node--${spec.category}${selected ? ' is-selected' : ''}`}>
+    <div
+      className={`agent-node agent-node--${spec.category}${
+        runStatus ? ` agent-node--${runStatus}` : ''
+      }${selected ? ' is-selected' : ''}`}
+    >
       <div className="agent-node__header">
         <span className="agent-node__title">{spec.title}</span>
         <span className="agent-node__type">{spec.type}</span>
+        {runStatus ? (
+          <span className={`agent-node__status agent-node__status--${runStatus}`}>
+            {runStatus}
+            {attempt ? ` #${attempt}` : ''}
+          </span>
+        ) : null}
       </div>
       <div className="agent-node__body">
         <div className="agent-node__ports">
