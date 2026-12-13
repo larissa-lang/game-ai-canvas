@@ -8,6 +8,7 @@ from sqlmodel import SQLModel
 from app import models  # noqa: F401  # 确保 SQLModel 表注册
 from app.api.health import router as health_router
 from app.api.node_types import router as node_types_router
+from app.api.run_events import router as run_events_router
 from app.api.runs import router as runs_router
 from app.api.workflows import router as workflows_router
 from app.config import settings
@@ -42,4 +43,5 @@ def create_app(
     app.include_router(node_types_router)
     app.include_router(workflows_router)
     app.include_router(runs_router)
+    app.include_router(run_events_router)
     return app
