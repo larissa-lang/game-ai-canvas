@@ -16,7 +16,7 @@ body {
 
 .app {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 220px 1fr 300px;
   grid-template-rows: 52px 1fr;
   height: 100vh;
 }
@@ -151,4 +151,58 @@ body {
   margin-top: 6px;
   color: #6b7280;
   font-size: 10px;
+}
+
+.sidebar {
+  border-left: 1px solid #e5e7eb;
+  padding: 12px 14px;
+  overflow-y: auto;
+  background: #fafafa;
+}
+
+.sidebar h2 {
+  font-size: 15px;
+  margin: 4px 0 2px;
+}
+
+.sidebar__type {
+  color: #9ca3af;
+  font-size: 11px;
+  margin: 0 0 12px;
+}
+
+.sidebar__hint {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.sidebar__error {
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+
+.field span {
+  color: #4b5563;
+}
+
+.field input,
+.field textarea {
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  background: #fff;
+}
+
+.field--inline {
+  flex-direction: row;
+  align-items: center;
 }

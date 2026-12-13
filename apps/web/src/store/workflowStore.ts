@@ -34,6 +34,7 @@ interface WorkflowState extends GraphSnapshot {
   removeNode: (nodeId: string) => void;
   connect: (input: ConnectionInput) => { ok: true } | { ok: false; code: string; message: string };
   disconnect: (edgeId: string) => void;
+  deleteSelection: () => void;
   updateConfig: (nodeId: string, patch: Record<string, unknown>) => void;
   setNodePosition: (nodeId: string, position: XY) => void;
   commitMove: (nodeId: string, before: XY, after: XY) => void;
@@ -236,6 +237,17 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
       nodes: graph.nodes,
       edges: graph.edges.filter((edge) => edge.id !== edgeId),
     }));
+  },
+
+  deleteSelection: () => {
+    const state = get();
+    if (state.selectedEdgeId) {
+      state.disconnect(state.selectedEdgeId);
+      return;
+    }
+    if (state.selectedNodeId) {
+      state.removeNode(state.selectedNodeId);
+    }
   },
 
   updateConfig: (nodeId, patch) => {

@@ -202,4 +202,28 @@ describe('workflowStore snapshots and revision', () => {
     expect(state.selectedEdgeId).toBeNull();
     expect(state.past).toHaveLength(1);
   });
+
+  it('deleteSelection removes the selected edge and undo restores it', () => {
+    useWorkflowStore.getState().selectEdge('e1');
+    useWorkflowStore.getState().deleteSelection();
+
+    expect(useWorkflowStore.getState().edges.map((edge) => edge.id)).toEqual(['e2']);
+    expect(useWorkflowStore.getState().selectedEdgeId).toBeNull();
+
+    useWorkflowStore.getState().undo();
+    expect(useWorkflowStore.getState().edges.map((edge) => edge.id)).toEqual(['e1', 'e2']);
+  });
+
+  it('deleteSelection removes the selected node and its incident edges', () => {
+    useWorkflowStore.getState().selectNode('n2');
+    useWorkflowStore.getState().deleteSelection();
+
+    expect(useWorkflowStore.getState().nodes.map((node) => node.id)).toEqual(['n1', 'n3']);
+    expect(useWorkflowStore.getState().edges).toEqual([]);
+    expect(useWorkflowStore.getState().selectedNodeId).toBeNull();
+
+    useWorkflowStore.getState().undo();
+    expect(useWorkflowStore.getState().nodes.map((node) => node.id)).toEqual(['n1', 'n2', 'n3']);
+    expect(useWorkflowStore.getState().edges.map((edge) => edge.id)).toEqual(['e1', 'e2']);
+  });
 });
