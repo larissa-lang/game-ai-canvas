@@ -227,3 +227,34 @@ describe('workflowStore snapshots and revision', () => {
     expect(useWorkflowStore.getState().edges.map((edge) => edge.id)).toEqual(['e1', 'e2']);
   });
 });
+
+describe('applySaveResult', () => {
+  it('clears dirty when revision is unchanged', () => {
+    const store = useWorkflowStore.getState();
+    store.setSaving(true);
+    const revisionAtSave = store.revision;
+
+    store.applySaveResult({ id: 'w1', name: '服务端名字', version: 2 }, revisionAtSave);
+
+    const after = useWorkflowStore.getState();
+    expect(after.dirty).toBe(false);
+    expect(after.name).toBe('服务端名字');
+    expect(after.version).toBe(2);
+    expect(after.saving).toBe(false);
+  });
+
+  it('keeps dirty and the current name when the graph changes during save', () => {
+    const store = useWorkflowStore.getState();
+    store.setSaving(true);
+    const revisionAtSave = store.revision;
+    store.renameWorkflow('保存期间改名');
+
+    store.applySaveResult({ id: 'w1', name: '旧名字', version: 2 }, revisionAtSave);
+
+    const after = useWorkflowStore.getState();
+    expect(after.dirty).toBe(true);
+    expect(after.name).toBe('保存期间改名');
+    expect(after.version).toBe(2);
+    expect(after.saving).toBe(false);
+  });
+});
