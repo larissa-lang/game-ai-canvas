@@ -111,3 +111,31 @@ def has_cycle(node_ids: Iterable[str], edges: list[WFEdge]) -> bool:
                 queue.append(neighbor)
 
     return visited != len(ids)
+
+
+def validate_for_run(
+    nodes: list[WFNode],
+    edges: list[WFEdge],
+) -> list[ValidationError]:
+    errors = validate_graph(nodes, edges)
+    for node in nodes:
+        spec = get_spec(node.type)
+        if spec is None:
+            continue
+        for port in spec.inputs:
+            if not port.required:
+                continue
+            incoming = [
+                edge
+                for edge in edges
+                if edge.target == node.id and edge.target_port == port.name
+            ]
+            if len(incoming) != 1:
+                errors.append(
+                    ValidationError(
+                        "E_REQUIRED_INPUT_MISSING",
+                        f"节点 {node.id} 缺少必填输入 {port.name}",
+                        f"nodes/{node.id}/{port.name}",
+                    )
+                )
+    return errors
