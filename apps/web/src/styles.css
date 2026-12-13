@@ -13,3 +13,142 @@ body {
   align-items: center;
   justify-content: center;
 }
+
+.app {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  grid-template-rows: 52px 1fr;
+  height: 100vh;
+}
+
+.toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+}
+
+.toolbar__name {
+  font-size: 15px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  padding: 4px 8px;
+  border-radius: 6px;
+  min-width: 220px;
+}
+
+.toolbar__name:focus {
+  border-color: #93c5fd;
+  outline: none;
+}
+
+.toolbar__version,
+.toolbar__dirty {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.palette {
+  border-right: 1px solid #e5e7eb;
+  padding: 12px;
+  overflow-y: auto;
+  background: #fafafa;
+}
+
+.palette h2 {
+  font-size: 13px;
+  text-transform: uppercase;
+  color: #6b7280;
+  margin: 4px 0 12px;
+}
+
+.palette__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  text-align: left;
+}
+
+.palette__item small {
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.canvas {
+  position: relative;
+  height: 100%;
+}
+
+.agent-node {
+  width: 200px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+  font-size: 12px;
+}
+
+.agent-node.is-selected {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgb(37 99 235 / 20%);
+}
+
+.agent-node--agent {
+  border-top: 3px solid #8b5cf6;
+}
+
+.agent-node--task {
+  border-top: 3px solid #10b981;
+}
+
+.agent-node__header {
+  padding: 8px 10px 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.agent-node__title {
+  font-weight: 600;
+}
+
+.agent-node__type {
+  color: #9ca3af;
+  font-size: 10px;
+}
+
+.agent-node__body {
+  padding: 4px 10px 10px;
+}
+
+.agent-node__ports {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.agent-node__port {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  color: #4b5563;
+}
+
+.agent-node__port--out {
+  justify-content: flex-end;
+}
+
+.agent-node__meta {
+  margin-top: 6px;
+  color: #6b7280;
+  font-size: 10px;
+}
