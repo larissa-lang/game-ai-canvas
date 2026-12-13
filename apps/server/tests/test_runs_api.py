@@ -102,6 +102,21 @@ def test_list_runs(client, completed_run_id):
     assert response.json()[0]["id"] == completed_run_id
 
 
+def test_list_runs_honors_limit(client, completed_run_id):
+    detail = client.get(f"/api/runs/{completed_run_id}").json()
+    second = client.post(
+        f"/api/workflows/{detail['workflowId']}/runs", json={}
+    )
+    assert second.status_code == 201
+    wait_for_run(client, second.json()["id"])
+
+    response = client.get(
+        f"/api/workflows/{detail['workflowId']}/runs", params={"limit": 1}
+    )
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+
 def test_get_run_not_found(client):
     response = client.get("/api/runs/missing")
     assert response.status_code == 404

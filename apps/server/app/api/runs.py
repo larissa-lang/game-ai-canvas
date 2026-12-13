@@ -91,10 +91,11 @@ def start_run(
 def list_runs(
     workflow_id: str,
     session: Session = Depends(get_session),
+    limit: int = Query(default=20, ge=1, le=100),
 ) -> list[RunSummary]:
     if session.get(WorkflowRecord, workflow_id) is None:
         raise _not_found("E_WORKFLOW_NOT_FOUND", "工作流不存在")
-    return list_run_summaries(session, workflow_id)
+    return list_run_summaries(session, workflow_id, limit)
 
 
 @router.get("/runs/{run_id}", response_model=RunDetail)

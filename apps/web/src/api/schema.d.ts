@@ -639,7 +639,9 @@ export interface operations {
     };
     list_runs_api_workflows__workflow_id__runs_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+            };
             header?: never;
             path: {
                 workflow_id: string;
