@@ -3,6 +3,13 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session, func, select
 
 from app.engine.events import RunEventWriter
+from app.engine.runner import (
+    NodeNotFound,
+    ResumeUpstreamNotSuccess,
+    RunNotFound,
+    RunNotResumable,
+    latest_node_runs,
+)
 from app.models import (
     FaultSpec,
     NodeRun,
@@ -135,6 +142,32 @@ def list_run_summaries(
         .limit(limit)
     ).all()
     return [to_summary(record) for record in records]
+
+
+def validate_resume(engine: Engine, run_id: str, from_node_id: str) -> None:
+    with Session(engine) as session:
+        run = session.get(RunRecord, run_id)
+        if run is None:
+            raise RunNotFound(run_id)
+        if run.status != "failed":
+            raise RunNotResumable(run_id)
+        nodes = [
+            WFNode.model_validate(item)
+            for item in run.workflow_snapshot.get("nodes", [])
+        ]
+        edges = [
+            WFEdge.model_validate(item)
+            for item in run.workflow_snapshot.get("edges", [])
+        ]
+        if from_node_id not in {node.id for node in nodes}:
+            raise NodeNotFound(from_node_id)
+        latest = latest_node_runs(session, run_id)
+        for upstream in {
+            edge.source for edge in edges if edge.target == from_node_id
+        }:
+            record = latest.get(upstream)
+            if record is None or record.status != "success":
+                raise ResumeUpstreamNotSuccess(upstream)
 
 
 def mark_orphan_runs_failed(engine: Engine) -> None:

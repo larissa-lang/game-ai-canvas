@@ -3,13 +3,27 @@ from fastapi import (
     BackgroundTasks,
     Depends,
     HTTPException,
+    Query,
     Request,
     status,
 )
+from sqlalchemy import update
 from sqlmodel import Session
 
 from app.db import get_session
-from app.models import RunCreate, RunDetail, RunSummary, WorkflowRecord
+from app.engine.runner import (
+    NodeNotFound,
+    ResumeUpstreamNotSuccess,
+    RunNotFound,
+    RunNotResumable,
+)
+from app.models import (
+    RunCreate,
+    RunDetail,
+    RunRecord,
+    RunSummary,
+    WorkflowRecord,
+)
 from app.services.runs import (
     InvalidRunGraph,
     WorkflowNotFound,
@@ -17,6 +31,7 @@ from app.services.runs import (
     get_run_detail,
     list_run_summaries,
     to_summary,
+    validate_resume,
 )
 
 router = APIRouter(prefix="/api", tags=["runs"])
@@ -91,3 +106,71 @@ def get_run(
     if detail is None:
         raise _not_found("E_RUN_NOT_FOUND", "运行不存在")
     return detail
+
+
+@router.post(
+    "/runs/{run_id}/resume",
+    response_model=RunSummary,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def resume_run(
+    run_id: str,
+    background: BackgroundTasks,
+    request: Request,
+    from_node_id: str = Query(alias="from"),
+) -> RunSummary:
+    try:
+        validate_resume(request.app.state.engine, run_id, from_node_id)
+    except RunNotFound:
+        raise _not_found("E_RUN_NOT_FOUND", "运行不存在")
+    except NodeNotFound:
+        raise _not_found("E_NODE_NOT_FOUND", "恢复起点节点不存在")
+    except RunNotResumable:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "E_RUN_NOT_RESUMABLE",
+                "message": "运行不可恢复",
+            },
+        )
+    except ResumeUpstreamNotSuccess as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "E_RESUME_UPSTREAM_NOT_SUCCESS",
+                "message": f"上游节点未成功: {exc}",
+            },
+        )
+
+    with Session(request.app.state.engine) as session:
+        # 条件 UPDATE 保证并发恢复只有一个请求成功。
+        result = session.execute(
+            update(RunRecord)
+            .where(
+                RunRecord.id == run_id,
+                RunRecord.status == "failed",
+            )
+            .values(status="queued")
+            .execution_options(synchronize_session=False)
+        )
+        if result.rowcount == 0:
+            session.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "E_RUN_NOT_RESUMABLE",
+                    "message": "运行不可恢复或已被其他请求恢复",
+                },
+            )
+        session.commit()
+        run = session.get(RunRecord, run_id)
+        if run is None:  # 条件更新成功后理论上不可达
+            raise _not_found("E_RUN_NOT_FOUND", "运行不存在")
+        summary = to_summary(run)
+
+    background.add_task(
+        request.app.state.run_executor.resume,
+        run_id,
+        from_node_id,
+    )
+    return summary
