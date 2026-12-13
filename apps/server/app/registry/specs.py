@@ -1,12 +1,7 @@
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
-from pydantic.alias_generators import to_camel
-
-
-class APIModel(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+from app.models import APIModel
 
 
 class PortType(str, Enum):
@@ -21,18 +16,23 @@ class PortType(str, Enum):
 NodeCategory = Literal["task", "agent", "preview"]
 
 
-class PortSpec(APIModel):
+class InputPortSpec(APIModel):
     name: str
     type: PortType
     required: bool = False
+
+
+class OutputPortSpec(APIModel):
+    name: str
+    type: PortType
 
 
 class NodeSpec(APIModel):
     type: str
     title: str
     category: NodeCategory
-    inputs: list[PortSpec]
-    outputs: list[PortSpec]
+    inputs: list[InputPortSpec]
+    outputs: list[OutputPortSpec]
     config_schema: dict[str, Any]
     default_config: dict[str, Any]
 
@@ -70,7 +70,7 @@ REGISTRY: dict[str, NodeSpec] = {
         title="任务输入",
         category="task",
         inputs=[],
-        outputs=[PortSpec(name="text", type="text")],
+        outputs=[OutputPortSpec(name="text", type="text")],
         config_schema={"type": "object", "properties": {"text": {"type": "string"}}},
         default_config={"text": ""},
     ),
@@ -78,8 +78,8 @@ REGISTRY: dict[str, NodeSpec] = {
         type="agent.requirement",
         title="需求分析",
         category="agent",
-        inputs=[PortSpec(name="input", type="text", required=True)],
-        outputs=[PortSpec(name="spec", type="json")],
+        inputs=[InputPortSpec(name="input", type="text", required=True)],
+        outputs=[OutputPortSpec(name="spec", type="json")],
         config_schema=_agent_schema(),
         default_config=_agent_defaults(),
     ),
@@ -87,10 +87,10 @@ REGISTRY: dict[str, NodeSpec] = {
         type="agent.art",
         title="美术",
         category="agent",
-        inputs=[PortSpec(name="spec", type="json", required=True)],
+        inputs=[InputPortSpec(name="spec", type="json", required=True)],
         outputs=[
-            PortSpec(name="image", type="image"),
-            PortSpec(name="asset_manifest", type="json"),
+            OutputPortSpec(name="image", type="image"),
+            OutputPortSpec(name="asset_manifest", type="json"),
         ],
         config_schema=_agent_schema(),
         default_config=_agent_defaults(),
@@ -100,10 +100,10 @@ REGISTRY: dict[str, NodeSpec] = {
         title="代码",
         category="agent",
         inputs=[
-            PortSpec(name="spec", type="json", required=True),
-            PortSpec(name="asset_manifest", type="json", required=True),
+            InputPortSpec(name="spec", type="json", required=True),
+            InputPortSpec(name="asset_manifest", type="json", required=True),
         ],
-        outputs=[PortSpec(name="code", type="code")],
+        outputs=[OutputPortSpec(name="code", type="code")],
         config_schema=_agent_schema(),
         default_config=_agent_defaults(),
     ),
@@ -112,11 +112,11 @@ REGISTRY: dict[str, NodeSpec] = {
         title="Review",
         category="agent",
         inputs=[
-            PortSpec(name="spec", type="json", required=True),
-            PortSpec(name="image", type="image"),
-            PortSpec(name="code", type="code", required=True),
+            InputPortSpec(name="spec", type="json", required=True),
+            InputPortSpec(name="image", type="image"),
+            InputPortSpec(name="code", type="code", required=True),
         ],
-        outputs=[PortSpec(name="report", type="report")],
+        outputs=[OutputPortSpec(name="report", type="report")],
         config_schema=_agent_schema(),
         default_config=_agent_defaults(),
     ),

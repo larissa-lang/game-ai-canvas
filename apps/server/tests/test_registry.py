@@ -1,4 +1,12 @@
-from app.registry.specs import REGISTRY, PortType, get_spec, list_specs
+from app.models import APIModel
+from app.registry.specs import (
+    REGISTRY,
+    InputPortSpec,
+    OutputPortSpec,
+    PortType,
+    get_spec,
+    list_specs,
+)
 
 
 REQUIRED_TYPES = {
@@ -12,17 +20,17 @@ REQUIRED_TYPES = {
 EXPECTED_CONTRACT = {
     "task.input": {
         "inputs": [],
-        "outputs": [("text", "text", False)],
+        "outputs": [("text", "text")],
     },
     "agent.requirement": {
         "inputs": [("input", "text", True)],
-        "outputs": [("spec", "json", False)],
+        "outputs": [("spec", "json")],
     },
     "agent.art": {
         "inputs": [("spec", "json", True)],
         "outputs": [
-            ("image", "image", False),
-            ("asset_manifest", "json", False),
+            ("image", "image"),
+            ("asset_manifest", "json"),
         ],
     },
     "agent.code": {
@@ -30,7 +38,7 @@ EXPECTED_CONTRACT = {
             ("spec", "json", True),
             ("asset_manifest", "json", True),
         ],
-        "outputs": [("code", "code", False)],
+        "outputs": [("code", "code")],
     },
     "agent.review": {
         "inputs": [
@@ -38,7 +46,7 @@ EXPECTED_CONTRACT = {
             ("image", "image", False),
             ("code", "code", True),
         ],
-        "outputs": [("report", "report", False)],
+        "outputs": [("report", "report")],
     },
 }
 
@@ -58,6 +66,20 @@ def test_port_type_enum_is_complete() -> None:
     }
 
 
+def test_registry_reuses_public_api_model() -> None:
+    from app.registry import specs
+
+    assert specs.APIModel is APIModel
+
+
+def test_input_and_output_port_models_are_distinct() -> None:
+    input_port = InputPortSpec(name="x", type="text", required=True)
+    output_port = OutputPortSpec(name="x", type="text")
+
+    assert input_port.required is True
+    assert not hasattr(output_port, "required")
+
+
 def test_spec_is_well_formed() -> None:
     for spec in list_specs():
         assert spec.type
@@ -75,8 +97,8 @@ def test_spec_is_well_formed() -> None:
 def test_exact_node_contract() -> None:
     for node_type, expected in EXPECTED_CONTRACT.items():
         spec = REGISTRY[node_type]
-        assert _ports(spec.inputs) == expected["inputs"]
-        assert _ports(spec.outputs) == expected["outputs"]
+        assert _input_ports(spec.inputs) == expected["inputs"]
+        assert _output_ports(spec.outputs) == expected["outputs"]
 
 
 def test_demo_chain_ports_are_connectable() -> None:
@@ -126,8 +148,12 @@ def test_list_specs_order_is_stable() -> None:
     ]
 
 
-def _ports(ports) -> list[tuple[str, str, bool]]:
+def _input_ports(ports) -> list[tuple[str, str, bool]]:
     return [(port.name, port.type.value, port.required) for port in ports]
+
+
+def _output_ports(ports) -> list[tuple[str, str]]:
+    return [(port.name, port.type.value) for port in ports]
 
 
 def _port(ports, name: str):

@@ -36,16 +36,25 @@ def test_node_types_use_camel_case_fields() -> None:
         assert "default_config" not in spec
 
 
+def test_output_ports_have_no_required_field() -> None:
+    client = TestClient(create_app(make_test_engine()))
+    body = client.get("/api/node-types").json()
+
+    for spec in body:
+        for port in spec["outputs"]:
+            assert set(port) == {"name", "type"}
+
+
 def test_node_types_expose_expected_port_contract() -> None:
     client = TestClient(create_app(make_test_engine()))
     body = {item["type"]: item for item in client.get("/api/node-types").json()}
 
     assert body["agent.requirement"]["outputs"] == [
-        {"name": "spec", "type": "json", "required": False}
+        {"name": "spec", "type": "json"}
     ]
     assert body["agent.art"]["outputs"] == [
-        {"name": "image", "type": "image", "required": False},
-        {"name": "asset_manifest", "type": "json", "required": False},
+        {"name": "image", "type": "image"},
+        {"name": "asset_manifest", "type": "json"},
     ]
     assert body["agent.code"]["inputs"] == [
         {"name": "spec", "type": "json", "required": True},

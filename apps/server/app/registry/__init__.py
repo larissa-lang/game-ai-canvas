@@ -1,9 +1,19 @@
 from app.registry.specs import (
+    InputPortSpec,
     NodeSpec,
-    PortSpec,
+    OutputPortSpec,
+    PortType,
     REGISTRY,
     get_spec,
     list_specs,
 )
 
-__all__ = ["NodeSpec", "PortSpec", "REGISTRY", "get_spec", "list_specs"]
+__all__ = [
+    "InputPortSpec",
+    "NodeSpec",
+    "OutputPortSpec",
+    "PortType",
+    "REGISTRY",
+    "get_spec",
+    "list_specs",
+]
