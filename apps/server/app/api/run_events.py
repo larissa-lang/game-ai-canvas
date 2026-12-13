@@ -5,7 +5,7 @@ from sqlmodel import Session
 from sse_starlette.sse import EventSourceResponse, ServerSentEvent
 
 from app.engine.events import list_events
-from app.models import RunRecord
+from app.models import RunEvent, RunRecord
 
 router = APIRouter(prefix="/api", tags=["runs"])
 
@@ -17,7 +17,17 @@ def _not_found(code: str, message: str) -> HTTPException:
     )
 
 
-@router.get("/runs/{run_id}/events")
+@router.get(
+    "/runs/{run_id}/events",
+    response_class=EventSourceResponse,
+    responses={
+        200: {
+            "model": RunEvent,
+            "description": "SSE 事件流；id 为 seq，event 为事件类型",
+            "content": {"text/event-stream": {}},
+        }
+    },
+)
 async def run_events(run_id: str, request: Request) -> EventSourceResponse:
     with Session(request.app.state.engine) as session:
         if session.get(RunRecord, run_id) is None:

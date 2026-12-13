@@ -1,4 +1,13 @@
-import type { NodeSpec, WFEdge, WFNode, Workflow, WorkflowSummary } from './types';
+import type {
+  FaultSpec,
+  NodeSpec,
+  RunDetail,
+  RunSummary,
+  WFEdge,
+  WFNode,
+  Workflow,
+  WorkflowSummary,
+} from './types';
 
 export interface CreateWorkflowInput {
   name: string;
@@ -73,4 +82,26 @@ export function updateWorkflow(id: string, input: UpdateWorkflowInput): Promise<
     method: 'PUT',
     body: JSON.stringify(input),
   });
+}
+
+export function startRun(workflowId: string, faults: FaultSpec[] = []): Promise<RunSummary> {
+  return request<RunSummary>(`/api/workflows/${workflowId}/runs`, {
+    method: 'POST',
+    body: JSON.stringify({ faults }),
+  });
+}
+
+export function getRun(runId: string): Promise<RunDetail> {
+  return request<RunDetail>(`/api/runs/${runId}`);
+}
+
+export function listRuns(workflowId: string, limit = 20): Promise<RunSummary[]> {
+  return request<RunSummary[]>(`/api/workflows/${workflowId}/runs?limit=${limit}`);
+}
+
+export function resumeRun(runId: string, fromNodeId: string): Promise<RunSummary> {
+  return request<RunSummary>(
+    `/api/runs/${runId}/resume?from=${encodeURIComponent(fromNodeId)}`,
+    { method: 'POST' },
+  );
 }
