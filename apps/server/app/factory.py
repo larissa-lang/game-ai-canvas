@@ -6,6 +6,8 @@ from sqlalchemy.engine import Engine
 from sqlmodel import SQLModel
 
 from app import models  # noqa: F401  # 确保 SQLModel 表注册
+from app.agent.planner import AgentPlanner
+from app.api.agent import router as agent_router
 from app.api.health import router as health_router
 from app.api.node_types import router as node_types_router
 from app.api.run_events import router as run_events_router
@@ -39,9 +41,11 @@ def create_app(
     app.state.llm_mode = llm_mode or settings.llm_mode
     app.state.llm_client = llm_client or build_llm_client(settings)
     app.state.run_executor = RunExecutor(engine, app.state.llm_client)
+    app.state.agent_planner = AgentPlanner(engine, app.state.llm_client)
     app.include_router(health_router)
     app.include_router(node_types_router)
     app.include_router(workflows_router)
     app.include_router(runs_router)
     app.include_router(run_events_router)
+    app.include_router(agent_router)
     return app
