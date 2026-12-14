@@ -120,6 +120,18 @@ REGISTRY: dict[str, NodeSpec] = {
         config_schema=_agent_schema(),
         default_config=_agent_defaults(),
     ),
+    "agent.perf": NodeSpec(
+        type="agent.perf",
+        title="性能优化",
+        category="agent",
+        inputs=[
+            InputPortSpec(name="code", type="code", required=True),
+            InputPortSpec(name="profiler", type="json", required=False),
+        ],
+        outputs=[OutputPortSpec(name="report", type="report")],
+        config_schema=_agent_schema(),
+        default_config=_agent_defaults(),
+    ),
 }
 
 

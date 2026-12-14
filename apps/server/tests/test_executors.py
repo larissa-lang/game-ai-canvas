@@ -62,6 +62,39 @@ def test_review_passes_valid_outputs() -> None:
     assert output["report"]["passed"] is True
 
 
+def test_perf_returns_suggestions() -> None:
+    result = run(
+        get_executor("agent.perf"),
+        {"code": "x = 1\n"},
+        {},
+    )
+    assert result["report"]["suggestions"]
+
+
+def test_perf_rejects_invalid_json() -> None:
+    from app.llm.base import LLMResult
+
+    class BadClient:
+        async def complete(self, request):
+            return LLMResult(text="not json")
+
+    bad_ctx = NodeContext(
+        run_id="r1",
+        node_id="perf",
+        attempt=1,
+        llm=BadClient(),
+        log=lambda level, message: None,
+    )
+    with pytest.raises(NodeFailed):
+        asyncio.run(
+            get_executor("agent.perf")(
+                bad_ctx,
+                {"code": "x = 1\n"},
+                {},
+            )
+        )
+
+
 def test_review_allows_disconnected_optional_image() -> None:
     output = run(
         get_executor("agent.review"),

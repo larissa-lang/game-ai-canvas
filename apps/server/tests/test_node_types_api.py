@@ -15,6 +15,7 @@ def test_list_node_types() -> None:
         "agent.art",
         "agent.code",
         "agent.review",
+        "agent.perf",
     }
     assert [item["type"] for item in body] == [
         "task.input",
@@ -22,6 +23,7 @@ def test_list_node_types() -> None:
         "agent.art",
         "agent.code",
         "agent.review",
+        "agent.perf",
     ]
 
 

@@ -70,7 +70,7 @@ def test_replay_demo_fixtures_cover_all_purposes() -> None:
 
     fixture = Path(__file__).resolve().parents[1] / "fixtures/llm/demo.jsonl"
     client = ReplayLLMClient(fixture)
-    for purpose in ["requirement", "art", "code", "review"]:
+    for purpose in ["requirement", "art", "code", "review", "perf"]:
         result = asyncio.run(
             client.complete(
                 LLMRequest(purpose=purpose, prompt="x", model="mock-model")

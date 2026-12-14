@@ -15,6 +15,7 @@ REQUIRED_TYPES = {
     "agent.art",
     "agent.code",
     "agent.review",
+    "agent.perf",
 }
 
 EXPECTED_CONTRACT = {
@@ -45,6 +46,13 @@ EXPECTED_CONTRACT = {
             ("spec", "json", True),
             ("image", "image", False),
             ("code", "code", True),
+        ],
+        "outputs": [("report", "report")],
+    },
+    "agent.perf": {
+        "inputs": [
+            ("code", "code", True),
+            ("profiler", "json", False),
         ],
         "outputs": [("report", "report")],
     },
@@ -145,6 +153,7 @@ def test_list_specs_order_is_stable() -> None:
         "agent.art",
         "agent.code",
         "agent.review",
+        "agent.perf",
     ]
 
 

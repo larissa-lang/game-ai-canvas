@@ -2,3 +2,4 @@
 {"purpose": "art", "model": "mock-model", "response": "{\"image\":\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='320' height='180' fill='%232563eb'/%3E%3Ctext x='160' y='95' fill='white' text-anchor='middle'%3EGame Art%3C/text%3E%3C/svg%3E\",\"asset_manifest\":{\"sprites\":[\"hero_idle\",\"hero_attack\"],\"palette\":[\"#2563eb\",\"#f59e0b\"]}}", "tokens": 42, "cost": 0.0, "delayMs": 10}
 {"purpose": "code", "model": "mock-model", "response": "def update_health(hp: int, damage: int) -> int:\n    return max(0, hp - damage)\n", "tokens": 42, "cost": 0.0, "delayMs": 10}
 {"purpose": "review", "model": "mock-model", "response": "{\"passed\":true,\"reasons\":[]}", "tokens": 42, "cost": 0.0, "delayMs": 10}
+{"purpose": "perf", "model": "mock-model", "response": "{\"suggestions\":[\"缓存 sprite 资源\",\"合并状态更新循环\"],\"profiler\":{\"fps\":58}}", "tokens": 42, "cost": 0.0, "delayMs": 10}

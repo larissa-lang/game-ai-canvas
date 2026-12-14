@@ -163,12 +163,45 @@ async def execute_review(
     return {"report": {"passed": True, "reasons": []}}
 
 
+async def execute_perf(
+    ctx: NodeContext,
+    inputs: dict[str, Any],
+    config: dict[str, Any],
+) -> dict[str, Any]:
+    profiler = inputs.get("profiler") or {}
+    prompt = (
+        f"{config.get('prompt', '')}\n\n代码：{inputs.get('code', '')}\n"
+        f"Profiler：{profiler}\n"
+        "请返回 JSON 对象，包含 suggestions 数组。"
+    )
+    result = await ctx.llm.complete(
+        LLMRequest(
+            purpose="perf",
+            prompt=prompt,
+            model=str(config.get("model", "mock-model")),
+            tools=tuple(config.get("tools", [])),
+        )
+    )
+    ctx.tokens += result.tokens
+    ctx.cost += result.cost
+    try:
+        data = json.loads(result.text)
+    except Exception as exc:
+        raise NodeFailed("性能分析输出不是合法 JSON", [str(exc)]) from exc
+    if not isinstance(data, dict) or not isinstance(
+        data.get("suggestions"), list
+    ):
+        raise NodeFailed("性能分析输出缺少 suggestions 数组")
+    return {"report": data}
+
+
 EXECUTORS: dict[str, Executor] = {
     "task.input": execute_task_input,
     "agent.requirement": execute_requirement,
     "agent.art": execute_art,
     "agent.code": execute_code,
     "agent.review": execute_review,
+    "agent.perf": execute_perf,
 }
 
 

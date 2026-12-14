@@ -14,6 +14,7 @@ MOCK_TEXT = {
     ),
     "code": "def update_health(hp: int, damage: int) -> int:\n    return max(0, hp - damage)\n",
     "review": '{"passed":true,"reasons":[]}',
+    "perf": '{"suggestions":["缓存 sprite 资源","合并状态更新循环"],"profiler":{"fps":58}}',
 }
 
 
