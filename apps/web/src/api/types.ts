@@ -18,3 +18,16 @@ export type NodeRun = Schemas['NodeRun'];
 export type RunSummary = Schemas['RunSummary'];
 export type RunDetail = Schemas['RunDetail'];
 export type RunEvent = Schemas['RunEvent'];
+export type AddNodeOp = Schemas['AddNodeOp'];
+export type RemoveNodeOp = Schemas['RemoveNodeOp'];
+export type ConnectOp = Schemas['ConnectOp'];
+export type DisconnectOp = Schemas['DisconnectOp'];
+export type UpdateConfigOp = Schemas['UpdateConfigOp'];
+export type AgentOp =
+  | AddNodeOp
+  | RemoveNodeOp
+  | ConnectOp
+  | DisconnectOp
+  | UpdateConfigOp;
+export type AgentRequest = Schemas['AgentRequest'];
+export type AgentResponse = Schemas['AgentResponse'];

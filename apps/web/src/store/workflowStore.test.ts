@@ -258,3 +258,51 @@ describe('applySaveResult', () => {
     expect(after.saving).toBe(false);
   });
 });
+
+describe('agent transaction', () => {
+  it('applies an agent result as one undoable transaction', () => {
+    const codeNode: WFNode = {
+      id: 'code',
+      type: 'agent.code',
+      position: { x: 300, y: 0 },
+      config: {},
+    };
+    useWorkflowStore.getState().setGraph(
+      {
+        nodes: [...useWorkflowStore.getState().nodes, codeNode],
+        edges: useWorkflowStore.getState().edges,
+      },
+      { workflowId: 'w1', name: '测试工作流', version: 1 },
+    );
+    const before = {
+      nodes: useWorkflowStore.getState().nodes,
+      edges: useWorkflowStore.getState().edges,
+    };
+    const perf: WFNode = {
+      id: 'perf-1',
+      type: 'agent.perf',
+      position: { x: 600, y: 0 },
+      config: {},
+    };
+    const agentEdge: WFEdge = {
+      id: 'edge-agent',
+      source: 'code',
+      sourcePort: 'code',
+      target: 'perf-1',
+      targetPort: 'code',
+    };
+
+    useWorkflowStore.getState().commitSnapshot(
+      'Agent: add perf',
+      before,
+      { nodes: [...before.nodes, perf], edges: [...before.edges, agentEdge] },
+    );
+
+    expect(useWorkflowStore.getState().nodes).toHaveLength(before.nodes.length + 1);
+    expect(useWorkflowStore.getState().dirty).toBe(true);
+
+    useWorkflowStore.getState().undo();
+    expect(useWorkflowStore.getState().nodes).toEqual(before.nodes);
+    expect(useWorkflowStore.getState().edges).toEqual(before.edges);
+  });
+});

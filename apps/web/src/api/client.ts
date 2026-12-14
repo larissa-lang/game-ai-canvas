@@ -37,6 +37,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+export async function apiErrorFromResponse(
+  response: Response,
+): Promise<ApiError> {
+  const body: unknown = await response.json().catch(() => null);
+  const detail = isRecord(body) && isRecord(body.detail) ? body.detail : null;
+  const code =
+    detail && typeof detail.code === 'string'
+      ? detail.code
+      : `E_HTTP_${response.status}`;
+  const message =
+    detail && typeof detail.message === 'string'
+      ? detail.message
+      : `请求失败（HTTP ${response.status}）`;
+  return new ApiError(response.status, code, message);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
@@ -44,14 +60,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
-    const body: unknown = await response.json().catch(() => null);
-    const detail = isRecord(body) && isRecord(body.detail) ? body.detail : null;
-    const code = detail && typeof detail.code === 'string' ? detail.code : `E_HTTP_${response.status}`;
-    const message =
-      detail && typeof detail.message === 'string'
-        ? detail.message
-        : `请求失败（HTTP ${response.status}）`;
-    throw new ApiError(response.status, code, message);
+    throw await apiErrorFromResponse(response);
   }
 
   if (response.status === 204) return undefined as T;

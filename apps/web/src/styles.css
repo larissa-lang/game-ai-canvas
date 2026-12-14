@@ -414,3 +414,84 @@ body {
   color: #4b5563;
   font-size: 14px;
 }
+
+.right-sidebar__panel[hidden] {
+  display: none;
+}
+
+.right-sidebar__panel {
+  min-height: 100%;
+}
+
+.agent-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px;
+  font-size: 12px;
+}
+
+.agent-panel__messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.agent-panel__message {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.agent-panel__message--user {
+  align-self: flex-end;
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.agent-panel__message--error {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.agent-panel__meta {
+  margin-top: 4px;
+  color: #6b7280;
+  font-size: 10px;
+}
+
+.agent-panel__composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.agent-panel__composer textarea {
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  resize: vertical;
+}
+
+.agent-panel__composer button {
+  align-self: flex-end;
+  padding: 5px 12px;
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  cursor: pointer;
+}
+
+.agent-panel__composer button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

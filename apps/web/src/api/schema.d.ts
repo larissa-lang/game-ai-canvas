@@ -144,10 +144,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workflows/{workflow_id}/agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Agent */
+        post: operations["run_agent_api_workflows__workflow_id__agent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddNodeOp */
+        AddNodeOp: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "add_node";
+            /** Nodetype */
+            nodeType: string;
+            /** Id */
+            id?: string | null;
+            position?: components["schemas"]["Position"] | null;
+            /** Config */
+            config?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** AgentRequest */
+        AgentRequest: {
+            /** Message */
+            message: string;
+            /** Version */
+            version: number;
+            /** Lockednodeids */
+            lockedNodeIds?: string[];
+            /**
+             * Model
+             * @default mock-model
+             */
+            model?: string;
+        };
+        /** AgentResponse */
+        AgentResponse: {
+            /** Message */
+            message: string;
+            /** Ops */
+            ops: (components["schemas"]["AddNodeOp"] | components["schemas"]["RemoveNodeOp"] | components["schemas"]["ConnectOp"] | components["schemas"]["DisconnectOp"] | components["schemas"]["UpdateConfigOp"])[];
+            /** Nodes */
+            nodes: components["schemas"]["WFNode"][];
+            /** Edges */
+            edges: components["schemas"]["WFEdge"][];
+            /** Attempts */
+            attempts: number;
+            /** Version */
+            version: number;
+            /**
+             * Tokens
+             * @default 0
+             */
+            tokens?: number;
+            /**
+             * Cost
+             * @default 0
+             */
+            cost?: number;
+            /**
+             * Llmmode
+             * @default mock
+             */
+            llmMode?: string;
+        };
+        /** ConnectOp */
+        ConnectOp: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "connect";
+            /** Source */
+            source: string;
+            /** Sourceport */
+            sourcePort: string;
+            /** Target */
+            target: string;
+            /** Targetport */
+            targetPort: string;
+        };
+        /** DisconnectOp */
+        DisconnectOp: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "disconnect";
+            /** Edgeid */
+            edgeId: string;
+        };
         /** FaultSpec */
         FaultSpec: {
             /** Nodeid */
@@ -268,6 +372,16 @@ export interface components {
             /** Y */
             y: number;
         };
+        /** RemoveNodeOp */
+        RemoveNodeOp: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "remove_node";
+            /** Id */
+            id: string;
+        };
         /** RunCreate */
         RunCreate: {
             /** Faults */
@@ -342,6 +456,20 @@ export interface components {
             startedAt?: string | null;
             /** Endedat */
             endedAt?: string | null;
+        };
+        /** UpdateConfigOp */
+        UpdateConfigOp: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "update_config";
+            /** Id */
+            id: string;
+            /** Patch */
+            patch: {
+                [key: string]: unknown;
+            };
         };
         /** ValidationError */
         ValidationError: {
@@ -788,6 +916,42 @@ export interface operations {
                 content: {
                     "text/event-stream": unknown;
                     "application/json": components["schemas"]["RunEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_agent_api_workflows__workflow_id__agent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentRequest"];
+            };
+        };
+        responses: {
+            /** @description 先完成整批校验，再按顺序发送 agent_op 与 agent_finished */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentResponse"];
+                    "text/event-stream": unknown;
                 };
             };
             /** @description Validation Error */
