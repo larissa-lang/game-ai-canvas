@@ -30,6 +30,18 @@ Executor = Callable[
 ]
 
 
+def _strip_code_fence(text: str) -> str:
+    value = text.strip()
+    if value.startswith("```"):
+        lines = [
+            line
+            for line in value.splitlines()
+            if not line.strip().startswith("```")
+        ]
+        return "\n".join(lines).strip()
+    return value
+
+
 async def execute_task_input(
     ctx: NodeContext,
     inputs: dict[str, Any],
@@ -58,7 +70,7 @@ async def execute_requirement(
     ctx.tokens += result.tokens
     ctx.cost += result.cost
     try:
-        spec = json.loads(result.text)
+        spec = json.loads(_strip_code_fence(result.text))
     except Exception as exc:
         raise NodeFailed("需求分析输出不是合法 JSON", [str(exc)]) from exc
     if not isinstance(spec, dict):
@@ -86,7 +98,7 @@ async def execute_art(
     ctx.tokens += result.tokens
     ctx.cost += result.cost
     try:
-        data = json.loads(result.text)
+        data = json.loads(_strip_code_fence(result.text))
     except Exception as exc:
         raise NodeFailed("美术输出不是合法 JSON", [str(exc)]) from exc
     if (
@@ -120,14 +132,7 @@ async def execute_code(
     )
     ctx.tokens += result.tokens
     ctx.cost += result.cost
-    code = result.text.strip()
-    if code.startswith("```"):
-        lines = [
-            line
-            for line in code.splitlines()
-            if not line.strip().startswith("```")
-        ]
-        code = "\n".join(lines).strip()
+    code = _strip_code_fence(result.text)
     if not code:
         raise NodeFailed("代码输出为空")
     return {"code": code}
@@ -185,7 +190,7 @@ async def execute_perf(
     ctx.tokens += result.tokens
     ctx.cost += result.cost
     try:
-        data = json.loads(result.text)
+        data = json.loads(_strip_code_fence(result.text))
     except Exception as exc:
         raise NodeFailed("性能分析输出不是合法 JSON", [str(exc)]) from exc
     if not isinstance(data, dict) or not isinstance(

@@ -3,7 +3,16 @@ import asyncio
 import pytest
 
 from app.engine.executors import NodeContext, NodeFailed, get_executor
+from app.llm.base import LLMResult
 from app.llm.mock import MockLLMClient
+
+
+class FixedLLM:
+    def __init__(self, text: str):
+        self.text = text
+
+    async def complete(self, request):
+        return LLMResult(text=self.text)
 
 
 def ctx() -> NodeContext:
@@ -18,6 +27,17 @@ def ctx() -> NodeContext:
 
 def run(executor, inputs, config):
     return asyncio.run(executor(ctx(), inputs, config))
+
+
+def run_with_text(executor, inputs, text, config=None):
+    fixed_ctx = NodeContext(
+        run_id="r1",
+        node_id="n1",
+        attempt=1,
+        llm=FixedLLM(text),
+        log=lambda level, message: None,
+    )
+    return asyncio.run(executor(fixed_ctx, inputs, config or {}))
 
 
 def test_task_input_outputs_text() -> None:
@@ -69,6 +89,43 @@ def test_perf_returns_suggestions() -> None:
         {},
     )
     assert result["report"]["suggestions"]
+
+
+def test_requirement_accepts_fenced_json() -> None:
+    output = run_with_text(
+        get_executor("agent.requirement"),
+        {"input": "make a game"},
+        '```json\n{"title":"x","features":["move"]}\n```',
+    )
+    assert output["spec"]["features"] == ["move"]
+
+
+def test_art_accepts_fenced_json() -> None:
+    output = run_with_text(
+        get_executor("agent.art"),
+        {"spec": {"title": "x"}},
+        '```json\n{"image":"data:image/svg+xml,x",'
+        '"asset_manifest":{"sprites":[]}}\n```',
+    )
+    assert output["image"] == "data:image/svg+xml,x"
+
+
+def test_code_accepts_fenced_code() -> None:
+    output = run_with_text(
+        get_executor("agent.code"),
+        {"spec": {"title": "x"}, "asset_manifest": {}},
+        '```python\nx = 1\n```',
+    )
+    assert output["code"] == "x = 1"
+
+
+def test_perf_accepts_fenced_json() -> None:
+    output = run_with_text(
+        get_executor("agent.perf"),
+        {"code": "x = 1\n"},
+        '```json\n{"suggestions":["cache"]}\n```',
+    )
+    assert output["report"]["suggestions"] == ["cache"]
 
 
 def test_perf_rejects_invalid_json() -> None:

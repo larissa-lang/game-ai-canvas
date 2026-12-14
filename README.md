@@ -104,6 +104,23 @@ npm_config_yes=true npx -p npm@10 -- npm run gen:api
 运行面板会显示本次 run 的 `llmMode`，避免把 mock 数据误认为真实 LLM 输出。
 mock 的 cost 固定为 0，tokens 为固定假值。
 
+### DeepSeek 示例
+
+```bash
+export DEEPSEEK_API_KEY=sk-你的key
+export LLM_MODE=live
+export LLM_DEFAULT_MODEL=deepseek/deepseek-chat
+
+cd apps/server
+.venv/bin/uvicorn app.main:app --reload --port 8000
+```
+
+- 节点 model 保持 `mock-model` 时，live 客户端会使用 `LLM_DEFAULT_MODEL`
+- 也可以把节点 model 直接设为 `deepseek/deepseek-chat`
+- requirement/art/perf/code 会清理 Markdown 代码围栏后再解析
+- `eval/run.py --mode live --allow-live` 已识别 `DEEPSEEK_API_KEY`，但只有实际配置 key 后才会执行
+- DeepSeek 是文本模型，美术节点仍需要图片 URL/data URI，不能真实生成图片
+
 ## 运行与事件
 
 ### 启动运行
