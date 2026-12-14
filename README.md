@@ -2,7 +2,7 @@
 
 游戏研发 Agent 可视化工作台。需求来源：`docs/SPEC.md`。
 
-## 当前进度（SPEC §3–7）
+## 当前进度（SPEC §3–8）
 
 - 节点注册表：`task.input`、`agent.requirement`、`agent.art`、`agent.code`、`agent.review`、`agent.perf`
 - 工作流 CRUD + SQLite 持久化（`workflows.graph` JSON）；PUT 全量更新，条件更新实现乐观锁
@@ -17,6 +17,7 @@
 - 前端运行体验：运行/故障注入开关、节点状态徽标、运行面板日志/耗时/tokens/cost、输出预览、恢复按钮、最近运行恢复
 - 画布 Agent：自然语言 → JSON ops、V1–V6 校验、修复循环、已验证 ops 流式返回、前端事务化应用与整体撤销
 - `agent.perf`：读取代码与可选 Profiler JSON，输出优化建议 report
+- 评测：18 条手写用例、Agent 指标、执行恢复指标、`eval/run.py`、`docs/eval-report.md`
 
 ## 快速开始
 
@@ -79,7 +80,7 @@ cd ../.. && npm_config_yes=true npx -p npm@10 -- npm run test:web
 npm_config_yes=true npx -p npm@10 -- npm run build:web
 ```
 
-当前基线：后端 129 passed；前端 47 passed（vitest），`tsc --noEmit` 与生产构建通过。
+当前基线：后端 154 passed；前端 47 passed（vitest），`tsc --noEmit` 与生产构建通过。
 
 ### 重新生成 API 类型
 
@@ -192,6 +193,61 @@ V6 语义：锁定节点禁止 `remove_node`、`update_config`、`disconnect` �
 - 检查响应 `version` 与本地版本；不一致时重新拉取工作流并重提一次
 - 所有 ops 通过一次 `commitSnapshot` 应用，可一键撤销
 
+## 评测
+
+```bash
+# mock 基线；生成 docs/eval-report.md
+apps/server/.venv/bin/python eval/run.py --mode mock
+
+# live 需要真实 provider 凭据；未传 --allow-live 或无凭据时只生成 NOT RUN 报告
+apps/server/.venv/bin/python eval/run.py --mode live --allow-live
+```
+
+18 条手写用例：
+
+- 10 条合法（添加节点 3、修改配置 2、插入中间节点 3、删除 2）
+- 8 条应拒绝（模糊指令 3、非法指令 5）
+- 应拒绝用例不进入合法指标分母；非法指令被正确拒绝不会拉低合法指标
+
+指标口径：
+
+- 最终操作合法率、一次通过率、结果达成率：分母 10 条合法用例
+- 拒绝正确率、意外成功数：分母 8 条应拒绝用例
+- 指令处理正确率：分母 18
+- 平均修复次数：分母为成功的合法用例，使用 `AgentResponse.attempts`
+- 平均每条用例 Tokens：`sum(tokens) / 18`
+
+当前 `mock` 基线（固定响应，不代表真实模型能力）：
+
+| 指标 | 数值 |
+|---|---|
+| 最终操作合法率 | 100.0% |
+| 一次通过率 | 100.0% |
+| 结果达成率 | 10.0% |
+| 指令处理正确率 | 5.6% |
+| 拒绝正确率 | 0.0% |
+| 意外成功数 | 8 |
+| 平均修复次数 | 0.00 |
+| 平均 LLM 调用次数 | 1.00 |
+| 平均每条用例 Tokens | 42.0 |
+
+执行恢复评测（独立分母）：
+
+| 指标 | 数值 |
+|---|---|
+| 场景数 | 1 |
+| 恢复成功率 | 100.0% |
+| 恢复后重复执行的上游节点数 | 0 |
+
+完整明细见 [`docs/eval-report.md`](docs/eval-report.md)。
+
+说明：
+
+- mock Agent 固定生成「添加性能 Agent」的 ops，所以只有 add-perf 达成，其余合法用例“合法但不符合意图”；应拒绝用例全部意外成功。
+- 这组数字只验证评测管线、指标计算与报告生成，不代表真实模型能力。
+- 当前未配置真实 provider 凭据，`live` 报告为 `NOT RUN`，不填 0。
+- 模糊指令没有专用歧义错误码，拒绝正确只证明 planner 拒绝业务操作，不证明澄清能力。
+
 ## 与 SPEC 的差异
 
 - 画布在整批完成后一次性出现，没有逐个出现的效果。
@@ -220,11 +276,14 @@ V6 语义：锁定节点禁止 `remove_node`、`update_config`、`disconnect` �
 - `apps/server/app/validation.py`：图校验与运行前必填输入校验
 - `apps/server/app/engine`：图工具、状态机、事件、节点执行器、故障注入、运行执行器
 - `apps/server/app/agent`：ops 模型、ops 应用与 V1–V6 校验、Agent planner
+- `apps/server/app/eval`：评测 matcher、指标、runner、执行恢复评测、报告与 CLI
 - `apps/server/app/llm`：mock / replay / live LLM 客户端
 - `apps/server/app/services`：运行创建、详情、列表、恢复校验、孤儿运行清理
 - `apps/server/app/api`：REST API 与 SSE
 - `apps/server/scripts/export_openapi.py`：OpenAPI 导出
 - `apps/server/fixtures/llm/demo.jsonl`：replay 演示数据
+- `eval/cases.jsonl`：18 条评测用例
+- `eval/run.py`：评测 CLI
 - `apps/web/src/graph`：前端校验与命令
 - `apps/web/src/store`：工作流状态与运行状态
 - `apps/web/src/components`：画布、侧栏、运行面板、Agent 面板、工具栏
@@ -269,7 +328,8 @@ V6 语义：锁定节点禁止 `remove_node`、`update_config`、`disconnect` �
 - Review 会真实解析代码 AST、检查需求 features 和可选图片。
 - `replay` 只读取仓库内演示 fixtures，不代表真实模型质量。
 - mock Agent 固定生成「在代码后添加性能 Agent」的 ops，并忽略指令文本差异。
-- 没有评测脚本或评测数字。
+- 评测 Runner 直接调用现有 `AgentPlanner` 与 `RunExecutor`，未修改其行为。
+- 当前只有 mock 评测数字；live 未运行，报告为 NOT RUN。
 
 ## Known Limitations
 
@@ -283,7 +343,11 @@ V6 语义：锁定节点禁止 `remove_node`、`update_config`、`disconnect` �
 - Agent 节点锁为请求级 `lockedNodeIds`，不做跨标签页/多用户锁；新增连线不受锁限制。
 - mock Agent 固定添加性能节点并忽略指令文本；replay 依赖 demo fixture 中的 `code` 节点 id。
 - Agent 只支持五类 ops，不支持修改节点位置；不做三方合并，版本冲突只重新拉取并重提一次。
-- 未实现 SPEC §8 评测（`cases.jsonl`、`run.py`、`eval-report.md`）、项管 Agent、3D 预览、ComfyUI 导入导出、部署。
+- 评测用例为手写 18 条，不是完整基准；当前只有 mock 数字，live 未运行。
+- 模糊指令在无澄清通道时按“应拒绝”统计；只能验证 planner 拒绝行为，不能证明澄清能力。
+- 拒绝用例成功返回 ops 记为 `unexpected_success`；mock 基线下 8 条应拒绝用例全部如此。
+- Tokens 只统计成功响应中可观测的消耗，失败请求可能产生未计入的消耗。
+- 未实现项管 Agent、3D 预览、ComfyUI 导入导出、部署。
 - 多用户、权限、CRDT 协同不在本阶段。
 - 工作流保存为手动触发；未保存修改在刷新后丢失。
 - 保存遇到 409 时提示刷新重试，未实现自动重新读图与三方合并。

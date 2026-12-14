@@ -58,6 +58,10 @@
 - [ ] Agent 结果一次撤销恢复调用前图
 - [ ] `agent.perf` 节点在运行面板显示 report 输出
 
+## 评测
+
+Phase 4 评测见 [`eval-report.md`](eval-report.md)。注意 mock 基线不代表真实模型能力。
+
 ## 与 SPEC 的差异
 
 - 画布在整批完成后一次性出现，没有逐个出现的效果。
