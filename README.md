@@ -2,9 +2,9 @@
 
 游戏研发 Agent 可视化工作台。需求来源：`docs/SPEC.md`。
 
-## 当前进度（SPEC §3–6）
+## 当前进度（SPEC §3–7）
 
-- 节点注册表：`task.input`、`agent.requirement`、`agent.art`、`agent.code`、`agent.review`
+- 节点注册表：`task.input`、`agent.requirement`、`agent.art`、`agent.code`、`agent.review`、`agent.perf`
 - 工作流 CRUD + SQLite 持久化（`workflows.graph` JSON）；PUT 全量更新，条件更新实现乐观锁
 - React Flow 画布、自定义节点、节点面板、参数侧栏、命令模式撤销/重做、保存/加载、刷新恢复
 - 运行模型：`runs`、`node_runs`、`run_events`；每次运行保存工作流快照
@@ -15,6 +15,8 @@
 - SSE 事件流：`Last-Event-ID` / `lastEventId` 续传，事件 seq 连续
 - LLM 客户端：`mock` / `replay` / `live`，所有调用统一走 `app/llm`
 - 前端运行体验：运行/故障注入开关、节点状态徽标、运行面板日志/耗时/tokens/cost、输出预览、恢复按钮、最近运行恢复
+- 画布 Agent：自然语言 → JSON ops、V1–V6 校验、修复循环、已验证 ops 流式返回、前端事务化应用与整体撤销
+- `agent.perf`：读取代码与可选 Profiler JSON，输出优化建议 report
 
 ## 快速开始
 
@@ -77,7 +79,7 @@ cd ../.. && npm_config_yes=true npx -p npm@10 -- npm run test:web
 npm_config_yes=true npx -p npm@10 -- npm run build:web
 ```
 
-当前基线：后端 90 passed；前端 43 passed（vitest），`tsc --noEmit` 与生产构建通过。
+当前基线：后端 129 passed；前端 47 passed（vitest），`tsc --noEmit` 与生产构建通过。
 
 ### 重新生成 API 类型
 
@@ -149,6 +151,53 @@ mock 的 cost 固定为 0，tokens 为固定假值。
 每次运行保存当时的 `name/version/nodes/edges`。运行后继续编辑或清空工作流，
 旧 run 的节点结果与输出保持不变。
 
+## 画布 Agent
+
+`POST /api/workflows/{id}/agent`，请求体：
+
+```json
+{
+  "message": "在代码后面加一个性能 Agent",
+  "version": 1,
+  "lockedNodeIds": ["code"]
+}
+```
+
+响应为 `text/event-stream`：
+
+- `agent_op`：已通过整批校验的操作，按顺序发送
+- `agent_finished`：完整结果，包含 `message`、`ops`、`nodes`、`edges`、`version`、`attempts`、`tokens`、`cost`、`llmMode`
+- 所有错误在流开始前以 JSON 返回
+
+支持的五类 op：`add_node`、`remove_node`、`connect`、`disconnect`、`update_config`。
+
+校验规则：
+
+| 规则 | 说明 | 错误码 |
+|---|---|---|
+| V1 | nodeType 必须存在 | `E_UNKNOWN_TYPE` |
+| V2 | 节点/连线引用存在，ID 不重复 | `E_BAD_REF` |
+| V3 | 端口存在且类型兼容；输入默认单连接 | `E_PORT_MISMATCH` / `E_PORT_OCCUPIED` |
+| V4 | 不得产生环 | `E_CYCLE` |
+| V5 | config 通过 configSchema | `E_BAD_CONFIG` |
+| V6 | 保护锁定节点本身；允许新增连线 | `E_NODE_LOCKED` |
+
+V6 语义：锁定节点禁止 `remove_node`、`update_config`、`disconnect` 既有连线、`add_node` 使用锁定 id，以及删除邻居导致锁定节点关联边被级联删除；允许 `connect` 新增连线，不论锁定节点是 source 还是 target。
+
+前端：
+
+- 三个右侧面板始终挂载，切换不丢聊天记录
+- 请求前自动保存脏画布
+- 响应后检查画布 `revision`；期间有编辑则拒绝应用并提示重新提交
+- 检查响应 `version` 与本地版本；不一致时重新拉取工作流并重提一次
+- 所有 ops 通过一次 `commitSnapshot` 应用，可一键撤销
+
+## 与 SPEC 的差异
+
+- 画布在整批完成后一次性出现，没有逐个出现的效果。
+- Agent 没有走工具调用（`get_graph` / `list_node_types` / `apply_ops`）；图与节点类型清单直接放在提示词中，模型输出 JSON ops，服务端调用 `apply_ops`。
+- V6 只保护用户正在编辑的节点本身：禁止 remove/update/disconnect 既有连线/删除邻居级联；允许 connect 新增连线。
+
 ## API
 
 - `GET /api/health`
@@ -163,12 +212,14 @@ mock 的 cost 固定为 0，tokens 为固定假值。
 - `GET /api/runs/{id}`
 - `POST /api/runs/{id}/resume?from={node_id}`
 - `GET /api/runs/{id}/events`（`text/event-stream`）
+- `POST /api/workflows/{id}/agent`（`text/event-stream`）
 
 ## 目录
 
 - `apps/server/app/registry`：节点注册表
 - `apps/server/app/validation.py`：图校验与运行前必填输入校验
 - `apps/server/app/engine`：图工具、状态机、事件、节点执行器、故障注入、运行执行器
+- `apps/server/app/agent`：ops 模型、ops 应用与 V1–V6 校验、Agent planner
 - `apps/server/app/llm`：mock / replay / live LLM 客户端
 - `apps/server/app/services`：运行创建、详情、列表、恢复校验、孤儿运行清理
 - `apps/server/app/api`：REST API 与 SSE
@@ -176,8 +227,8 @@ mock 的 cost 固定为 0，tokens 为固定假值。
 - `apps/server/fixtures/llm/demo.jsonl`：replay 演示数据
 - `apps/web/src/graph`：前端校验与命令
 - `apps/web/src/store`：工作流状态与运行状态
-- `apps/web/src/components`：画布、侧栏、运行面板、工具栏
-- `apps/web/src/api`：API 客户端、SSE 订阅与生成类型
+- `apps/web/src/components`：画布、侧栏、运行面板、Agent 面板、工具栏
+- `apps/web/src/api`：API 客户端、SSE 订阅、Agent 流式客户端与生成类型
 
 ## 手工验收路径
 
@@ -198,12 +249,26 @@ mock 的 cost 固定为 0，tokens 为固定假值。
 10. 运行后修改画布再查看旧 run：输出不变。
 11. 设置代码节点 `retry.max=2`，保存并刷新；再次打开 retry JSON 后失焦，确认仍为 2；通过 API 注入 code error 两次，确认节点尝试 1/2 失败、3 成功。
 
+### Phase 3 Agent 验收路径
+
+完整 API 记录见 [`docs/phase3-demo.md`](docs/phase3-demo.md)。
+
+1. 搭建并保存 demo 图（包含 `code` 节点）。
+2. 打开右侧「Agent」tab，输入「在代码后面加一个性能 Agent」。
+3. 画布一次性出现 `agent.perf` 节点与 `code.code → perf.code` 连线；撤销一次恢复原图，重做恢复。
+4. 选中代码节点后再次发送同一指令：新增连线仍应成功（V6 允许 connect）。
+5. Agent 请求期间修改画布：响应返回后拒绝应用，提示重新提交。
+6. 另一标签页修改并保存导致版本冲突：前端重新拉取工作流并重提一次；再次冲突提示刷新。
+7. 保存 Agent 结果后运行：`agent.perf` 输出优化建议 report。
+8. 锁定节点的破坏性操作（remove/update/disconnect）由后端测试覆盖；mock Agent 忽略指令文本，无法在 UI 用 mock 演示拒绝场景。
+
 ## 已实现能力与真实调用标注
 
 - 工作流与运行数据为真实 API + SQLite 读写；画布交互为真实 React Flow。
 - 节点执行逻辑为真实代码，但 `mock` 模式下 LLM 输出是固定假数据。
 - Review 会真实解析代码 AST、检查需求 features 和可选图片。
 - `replay` 只读取仓库内演示 fixtures，不代表真实模型质量。
+- mock Agent 固定生成「在代码后添加性能 Agent」的 ops，并忽略指令文本差异。
 - 没有评测脚本或评测数字。
 
 ## Known Limitations
@@ -214,8 +279,11 @@ mock 的 cost 固定为 0，tokens 为固定假值。
 - `live` 依赖 LiteLLM 与外部 provider 凭据、模型名，本仓库未验证真实调用。
 - 故障注入 UI 只提供「Review error ×1」开关；`error` / `timeout` / `bad_output` 与 `times` 可通过 API 使用。
 - 运行中服务重启不会自动续跑；启动时遗留的 running/queued run 会被标记 failed，需要手动恢复。
-- 未实现画布 Agent / ops、V5 `configSchema` 校验、节点锁、自然语言改图。
-- 未实现 SPEC §8 评测（`cases.jsonl`、`run.py`、`eval-report.md`）、性能/项管 Agent、3D 预览、ComfyUI 导入导出、部署。
+- Agent ops 结果流只发送已验证操作，不展示 LLM Token 流式输出或思考过程；画布整批一次性出现，没有逐个动画。
+- Agent 节点锁为请求级 `lockedNodeIds`，不做跨标签页/多用户锁；新增连线不受锁限制。
+- mock Agent 固定添加性能节点并忽略指令文本；replay 依赖 demo fixture 中的 `code` 节点 id。
+- Agent 只支持五类 ops，不支持修改节点位置；不做三方合并，版本冲突只重新拉取并重提一次。
+- 未实现 SPEC §8 评测（`cases.jsonl`、`run.py`、`eval-report.md`）、项管 Agent、3D 预览、ComfyUI 导入导出、部署。
 - 多用户、权限、CRDT 协同不在本阶段。
 - 工作流保存为手动触发；未保存修改在刷新后丢失。
 - 保存遇到 409 时提示刷新重试，未实现自动重新读图与三方合并。
