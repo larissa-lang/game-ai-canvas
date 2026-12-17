@@ -82,6 +82,7 @@ def test_mock_runner_add_perf_case() -> None:
     assert result.fulfilled is True
     assert result.attempts == 1
     assert result.llm_calls == 1
+    assert result.response_message == "已添加性能 Agent"
 
 
 class ExplodingLLM:
@@ -111,6 +112,7 @@ def test_empty_ops_refusal_counts_as_correct_rejection() -> None:
     assert result.unexpected_success is False
     assert result.error_type == "AgentRefusal"
     assert result.error_message == "代码节点被锁定，无法删除"
+    assert result.response_message == "代码节点被锁定，无法删除"
     assert result.attempts == 1
 
 
@@ -121,6 +123,7 @@ def test_empty_ops_for_legal_case_is_not_valid_operation() -> None:
     assert result.outcome == "success"
     assert result.valid_ops is False
     assert result.fulfilled is False
+    assert result.response_message == "无法完成"
 
 
 def test_runner_isolates_unexpected_exception() -> None:

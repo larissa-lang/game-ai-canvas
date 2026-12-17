@@ -317,6 +317,7 @@ def _run_agent_case_on_engine(
             error_codes=[],
             error_type="AgentRefusal",
             error_message=response.message,
+            response_message=response.message,
         )
     try:
         fulfilled = (
@@ -363,4 +364,5 @@ def _run_agent_case_on_engine(
         cost=llm.cost,
         duration_ms=duration,
         error_codes=[],
+        response_message=response.message,
     )

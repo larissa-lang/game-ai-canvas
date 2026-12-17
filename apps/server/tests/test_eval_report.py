@@ -36,6 +36,7 @@ def test_report_separates_agent_and_execution() -> None:
     assert "| 恢复成功率 | 100.0% |" in text
     assert "意外成功数" in text
     assert "重复节点明细" in text
+    assert "模型说明" in text
     assert "错误类型" in text
 
 

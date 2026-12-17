@@ -19,6 +19,7 @@ class CaseResult:
     error_codes: list[str]
     error_type: str | None = None
     error_message: str | None = None
+    response_message: str | None = None
 
 
 @dataclass

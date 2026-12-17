@@ -58,8 +58,8 @@ def render_report(
             "",
             "### 用例明细",
             "",
-            "| id | 类别 | 期望 | 结果 | 合法 ops | 达成 | 正确拒绝 | 意外成功 | attempts | LLM 调用 | ms | tokens | 错误类型 | 错误信息 |",
-            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+            "| id | 类别 | 期望 | 结果 | 合法 ops | 达成 | 正确拒绝 | 意外成功 | attempts | LLM 调用 | ms | tokens | 模型说明 | 错误类型 | 错误信息 |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
         ]
     )
     for item in results:
@@ -69,6 +69,7 @@ def render_report(
             f"{item.correct_rejection} | {item.unexpected_success} | "
             f"{item.attempts if item.attempts is not None else '-'} | "
             f"{item.llm_calls} | {item.duration_ms} | {item.tokens} | "
+            f"{_cell(item.response_message) if item.response_message else '-'} | "
             f"{_cell(item.error_type) if item.error_type else '-'} | "
             f"{_cell(item.error_message) if item.error_message else '-'} |"
         )
