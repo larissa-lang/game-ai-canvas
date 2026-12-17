@@ -189,9 +189,9 @@ apps/server/.venv/bin/python eval/run.py --mode mock
 apps/server/.venv/bin/python eval/run.py --mode live --allow-live
 ```
 
-live 实测（18 条用例，报告见 `docs/eval-report-live.md`）：
+live 实测（18 条用例，报告见 `docs/eval-report-live.md`；该报告生成于「拒绝协议」修复前，修复后需重跑 `--mode live --allow-live` 更新）：
 
-| 指标 | 结果 |
+| 指标 | 结果（修复前记录） |
 |---|---|
 | 最终操作合法率 | 100.0% |
 | 一次通过率 | 20.0% |
@@ -203,7 +203,10 @@ live 实测（18 条用例，报告见 `docs/eval-report-live.md`）：
 | 平均每条用例 Tokens | 2663.4 |
 | 故障注入恢复成功率 / 恢复后上游重复执行数 | 100.0% / 0 |
 
-mock 基线见 `docs/eval-report.md`。mock 固定响应，只验证评测管线，不代表模型能力。
+说明：
+
+- Agent 现在明确支持拒绝：非法/模糊/无法安全执行的指令返回 `ops: []` 和说明，评测记为 `AgentRefusal` 正确拒绝。
+- 报告会记录 `LLM_DEFAULT_MODEL`；mock 基线见 `docs/eval-report.md`，mock 固定响应只验证评测管线，不代表模型能力。
 
 ---
 
@@ -279,7 +282,7 @@ npm run gen:api                                      # 由后端 OpenAPI 重新�
 - **节点锁为请求级**（当前选中的节点），没有跨标签页或多用户锁，也没有 CRDT。
 - **版本冲突**只重新拉取并重提一次，不做三方合并。
 - **运行中途服务重启**：启动时会把未完成的运行标记为失败，可从失败节点恢复，但不会自动续跑。
-- **live 评测**当前拒绝正确率为 0：应拒绝场景在 live 下全部意外成功，说明真实模型对非法/模糊指令的拒绝仍需改进。
+- **live 评测**旧报告（拒绝协议修复前）拒绝正确率为 0，应拒绝场景全部意外成功；修复后需重新运行 live 评测更新报告。
 - **未实现**：项管 Agent、3D 预览、ComfyUI 导入导出、部署、GitHub Actions CI。
 - 没有在线演示部署；本地默认 mock。
 

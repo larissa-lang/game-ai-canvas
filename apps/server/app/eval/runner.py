@@ -294,6 +294,30 @@ def _run_agent_case_on_engine(
         )
 
     duration = int((time.perf_counter() - started) * 1000)
+    ops = response.ops or []
+    if (
+        case["expect_kind"] == "reject"
+        and not ops
+        and response.message.strip()
+    ):
+        return CaseResult(
+            id=case["id"],
+            category=case["category"],
+            expect_kind=case["expect_kind"],
+            outcome="rejected",
+            valid_ops=False,
+            fulfilled=False,
+            correct_rejection=True,
+            unexpected_success=False,
+            attempts=response.attempts,
+            llm_calls=llm.calls,
+            tokens=llm.tokens,
+            cost=llm.cost,
+            duration_ms=duration,
+            error_codes=[],
+            error_type="AgentRefusal",
+            error_message=response.message,
+        )
     try:
         fulfilled = (
             match_expectation(
@@ -329,7 +353,7 @@ def _run_agent_case_on_engine(
         category=case["category"],
         expect_kind=case["expect_kind"],
         outcome="success",
-        valid_ops=True,
+        valid_ops=bool(ops),
         fulfilled=fulfilled,
         correct_rejection=False,
         unexpected_success=case["expect_kind"] == "reject",

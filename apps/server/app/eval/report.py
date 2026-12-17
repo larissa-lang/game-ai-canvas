@@ -20,11 +20,13 @@ def render_report(
     agent: AgentMetrics,
     execution: ExecutionMetrics,
     results: list[CaseResult],
+    model: str = "unknown",
 ) -> str:
     lines = [
         "# 评测报告",
         "",
         f"- 模式：`{mode}`",
+        f"- 模型：`{model}`",
         f"- 用例总数：{agent.total_cases}（合法 {agent.legal_cases}，应拒绝 {agent.reject_cases}）",
         "",
     ]

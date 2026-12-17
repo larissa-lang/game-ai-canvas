@@ -85,6 +85,8 @@ def _build_prompt(
         "只允许以下 op：add_node、remove_node、connect、disconnect、update_config。\n"
         "add_node 如果后续会被 connect 引用，必须显式提供 id。\n"
         "锁定节点禁止 remove/update/disconnect 既有连线，但允许新增 connect。\n"
+        "如果用户指令非法、模糊、缺少必要信息或无法安全执行，请返回 ops: []，"
+        "并在 message 中说明原因；不要擅自替换成其他操作。\n"
         "只返回严格 JSON：{\"message\": string, \"ops\": [...]}，不要代码块。\n"
         f"用户指令：{message}\n"
         f"锁定节点：{locked_node_ids}\n"

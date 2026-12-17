@@ -1,4 +1,5 @@
 import asyncio
+import json
 from pathlib import Path
 
 import pytest
@@ -86,6 +87,40 @@ def test_mock_runner_add_perf_case() -> None:
 class ExplodingLLM:
     async def complete(self, request):
         raise RuntimeError("llm exploded")
+
+
+class FixedTextLLM:
+    def __init__(self, text: str):
+        self.text = text
+
+    async def complete(self, request):
+        from app.llm.base import LLMResult
+
+        return LLMResult(text=self.text)
+
+
+def test_empty_ops_refusal_counts_as_correct_rejection() -> None:
+    cases = {case["id"]: case for case in load_cases(CASES_PATH)}
+    text = json.dumps(
+        {"message": "代码节点被锁定，无法删除", "ops": []},
+        ensure_ascii=False,
+    )
+    result = run_agent_case(cases["illegal-locked"], FixedTextLLM(text))
+    assert result.outcome == "rejected"
+    assert result.correct_rejection is True
+    assert result.unexpected_success is False
+    assert result.error_type == "AgentRefusal"
+    assert result.error_message == "代码节点被锁定，无法删除"
+    assert result.attempts == 1
+
+
+def test_empty_ops_for_legal_case_is_not_valid_operation() -> None:
+    cases = {case["id"]: case for case in load_cases(CASES_PATH)}
+    text = json.dumps({"message": "无法完成", "ops": []}, ensure_ascii=False)
+    result = run_agent_case(cases["add-perf"], FixedTextLLM(text))
+    assert result.outcome == "success"
+    assert result.valid_ops is False
+    assert result.fulfilled is False
 
 
 def test_runner_isolates_unexpected_exception() -> None:

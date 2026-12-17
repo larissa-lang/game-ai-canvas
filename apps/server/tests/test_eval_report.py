@@ -28,8 +28,9 @@ def test_report_separates_agent_and_execution() -> None:
         recovery_success_rate=1.0,
         repeated_upstream_nodes=0,
     )
-    text = render_report("mock", agent, execution, [])
+    text = render_report("mock", agent, execution, [], model="mock-model")
     assert "# 评测报告" in text
+    assert "- 模型：`mock-model`" in text
     assert "画布 Agent 评测" in text
     assert "执行恢复评测" in text
     assert "| 恢复成功率 | 100.0% |" in text

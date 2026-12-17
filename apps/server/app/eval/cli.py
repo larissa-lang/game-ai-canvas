@@ -56,14 +56,23 @@ def main(argv: list[str] | None = None) -> None:
             output.write_text(report, encoding="utf-8")
             print(report)
             return
-        llm = build_llm_client(Settings(llm_mode="live"))
+        live_settings = Settings(llm_mode="live")
+        llm = build_llm_client(live_settings)
+        model_label = live_settings.llm_default_model
     else:
         llm = MockLLMClient()
+        model_label = "mock-model"
 
     cases = load_cases(Path(args.cases))
     results = [run_agent_case(case, llm) for case in cases]
     agent_metrics = compute_agent_metrics(results)
     execution = run_execution_eval()
-    report = render_report(args.mode, agent_metrics, execution, results)
+    report = render_report(
+        args.mode,
+        agent_metrics,
+        execution,
+        results,
+        model=model_label,
+    )
     output.write_text(report, encoding="utf-8")
     print(report)
